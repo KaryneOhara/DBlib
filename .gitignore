@@ -1,0 +1,28 @@
+# Arquivos compilados
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dll
+
+# Pastas de compilação
+build/
+bin/
+
+# Configurações de editores
+.vscode/
+.idea/
+
+# Arquivos temporários
+*.tmp
+*.log
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+
+# Bancos de dados gerados em testes
+*.db
+*.dat
