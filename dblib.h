@@ -39,5 +39,15 @@ DB* db_open(char* filename);
 void db_close(DB* db);
 int db_delete(char* filename);
 
+/* Tabelas */
+int table_create(DB* db, char* table_name, DBField fields[], int field_count);
+int table_drop(DB* db, char* table_name);
+void table_list(DB* db);
+void table_describe(DB* db, char* table_name);
+
+/* Registros e consultas */
+int table_insert(DB* db, char* table_name, char* values[]);
+void table_select(DB* db, char* table_name);
+void table_select_where(DB* db, char* table_name, char* field_name, char* value);
 
 #endif
