@@ -1,0 +1,305 @@
+/**
+ * @mainpage DBLib - Biblioteca de Gerenciamento de Bancos de Dados
+ *
+ * @section apresentacao Apresentação
+ *
+ * A DBLib é uma biblioteca desenvolvida em linguagem C com o objetivo
+ * de facilitar a criação e o gerenciamento de bancos de dados simples.
+ *
+ * Por meio dela, é possível organizar informações em tabelas,
+ * cadastrar campos, inserir registros e realizar consultas.
+ *
+ * A biblioteca foi desenvolvida como um projeto acadêmico para
+ * demonstrar conceitos de programação em C, manipulação de arquivos,
+ * estruturas de dados e alocação dinâmica de memória.
+ *
+ * @section arquivos Arquivos da biblioteca
+ *
+ * A biblioteca é composta pelos seguintes arquivos:
+ *
+ * - dblib.h: contém as constantes, estruturas, tipos e declarações
+ *   das funções disponíveis.
+ * - dblib.c: contém a implementação das funções da biblioteca.
+ * - mainpage.dox: contém a página principal e os exemplos utilizados
+ *   nesta documentação.
+ *
+ * @section funcionalidades Funcionalidades
+ *
+ * A DBLib disponibiliza as seguintes operações:
+ *
+ * - Criação de bancos de dados.
+ * - Abertura de bancos já existentes.
+ * - Fechamento de bancos de dados.
+ * - Exclusão de bancos e dos arquivos de suas tabelas.
+ * - Criação e remoção de tabelas.
+ * - Listagem das tabelas existentes.
+ * - Visualização dos campos e tipos de uma tabela.
+ * - Inserção de registros.
+ * - Consulta de todos os registros de uma tabela.
+ * - Consulta de registros utilizando uma condição de igualdade.
+ *
+ * @section funcionamento Funcionamento e armazenamento
+ *
+ * Cada banco de dados possui um arquivo com extensão .db,
+ * responsável por armazenar seus metadados, como nome e tabelas.
+ *
+ * Cada tabela possui um arquivo próprio com extensão .dat,
+ * responsável por armazenar seus registros.
+ *
+ * Os arquivos das tabelas seguem o formato:
+ *
+ * nomeDoBanco_nomeDaTabela.dat
+ *
+ * Os registros são gravados em formato binário por meio da estrutura
+ * interna DBRecord. Apesar disso, os valores de cada campo são
+ * armazenados como sequências de caracteres.
+ *
+ * @section limites Limites da biblioteca
+ *
+ * A versão atual possui os seguintes limites:
+ *
+ * - Até 20 tabelas por banco de dados.
+ * - Até 10 campos por tabela.
+ * - Até 49 caracteres úteis nos nomes.
+ * - Até 99 caracteres úteis em cada valor armazenado.
+ *
+ * Os tipos DB_INT, DB_FLOAT, DB_DOUBLE, DB_STRING e DB_CHAR
+ * são utilizados para descrever os campos. Entretanto, a biblioteca
+ * não realiza conversão ou validação automática dos valores.
+ *
+ * @section observacoes Observações importantes
+ *
+ * - Os valores devem ser enviados como strings.
+ * - A ordem dos valores deve corresponder à ordem dos campos
+ *   cadastrados na tabela.
+ * - A consulta com condição utiliza igualdade textual.
+ * - As funções table_list(), table_describe(), table_select()
+ *   e table_select_where() exibem seus resultados diretamente
+ *   no terminal.
+ * - A biblioteca não possui comandos SQL, ordenação, chaves
+ *   primárias, relacionamentos ou operações de atualização
+ *   e exclusão individual de registros.
+ * - Não há controle de acesso simultâneo aos arquivos.
+ * - Os metadados e registros são gravados em formato binário
+ *   utilizando a representação das estruturas da implementação.
+ *   Portanto, os arquivos devem ser utilizados com uma versão
+ *   compatível da biblioteca e do ambiente de compilação.
+ *
+ * @section instalacao Instalação e utilização
+ *
+ * Para utilizar a biblioteca, coloque os arquivos dblib.h
+ * e dblib.c na pasta do programa que deseja desenvolver.
+ *
+ * Inclua o cabeçalho no código:
+ *
+ * @code
+ * #include "dblib.h"
+ * @endcode
+ *
+ * Compile o programa junto com a implementação da biblioteca:
+ *
+ * @code
+ * gcc -std=c11 -Wall -Wextra -pedantic exemplo.c dblib.c -o exemplo
+ * @endcode
+ *
+ * No Windows, utilizando GCC/MinGW, execute:
+ *
+ * @code
+ * exemplo.exe
+ * @endcode
+ *
+ * No Linux ou macOS, execute:
+ *
+ * @code
+ * ./exemplo
+ * @endcode
+ *
+ * @section exemplo_criacao Exemplo 1 - Criando um banco e uma tabela
+ *
+ * O exemplo abaixo demonstra como criar um banco de dados,
+ * definir os campos de uma tabela e inserir registros.
+ *
+ * @code{.c}
+ * #include <stdio.h>
+ * #include "dblib.h"
+ *
+ * int main() {
+ *     DB* banco;
+ *
+ *     DBField campos[3] = {
+ *         {"codigo", DB_INT},
+ *         {"nome", DB_STRING},
+ *         {"preco", DB_FLOAT}
+ *     };
+ *
+ *     char* produto1[3] = {"1", "Arroz", "7.50"};
+ *     char* produto2[3] = {"2", "Feijao", "9.00"};
+ *     char* produto3[3] = {"3", "Macarrao", "5.00"};
+ *
+ *     banco = db_create("loja");
+ *
+ *     if (banco == NULL) {
+ *         printf("Nao foi possivel criar o banco.\n");
+ *         return 1;
+ *     }
+ *
+ *     if (!table_create(banco, "produtos", campos, 3)) {
+ *         printf("Erro ao criar a tabela.\n");
+ *         db_close(banco);
+ *         return 1;
+ *     }
+ *
+ *     if (!table_insert(banco, "produtos", produto1)) {
+ *         printf("Erro ao inserir o primeiro produto.\n");
+ *     }
+ *
+ *     if (!table_insert(banco, "produtos", produto2)) {
+ *         printf("Erro ao inserir o segundo produto.\n");
+ *     }
+ *
+ *     if (!table_insert(banco, "produtos", produto3)) {
+ *         printf("Erro ao inserir o terceiro produto.\n");
+ *     }
+ *
+ *     printf("\nTodos os produtos:\n");
+ *     table_select(banco, "produtos");
+ *
+ *     printf("\nEstrutura da tabela:\n");
+ *     table_describe(banco, "produtos");
+ *
+ *     printf("\nTabelas cadastradas:\n");
+ *     table_list(banco);
+ *
+ *     db_close(banco);
+ *
+ *     return 0;
+ * }
+ * @endcode
+ *
+ * Após a execução, serão criados os arquivos:
+ *
+ * - loja.db: armazena os metadados do banco.
+ * - loja_produtos.dat: armazena os registros da tabela produtos.
+ *
+ * @section exemplo_consulta Exemplo 2 - Consultando registros
+ *
+ * Depois de criar o banco e inserir os registros, é possível
+ * abri-lo novamente e consultar as informações armazenadas.
+ *
+ * @code{.c}
+ * #include <stdio.h>
+ * #include "dblib.h"
+ *
+ * int main() {
+ *     DB* banco;
+ *
+ *     banco = db_open("loja");
+ *
+ *     if (banco == NULL) {
+ *         printf("Nao foi possivel abrir o banco.\n");
+ *         return 1;
+ *     }
+ *
+ *     printf("Todos os produtos:\n");
+ *     table_select(banco, "produtos");
+ *
+ *     printf("\nProdutos com nome Arroz:\n");
+ *     table_select_where(banco, "produtos", "nome", "Arroz");
+ *
+ *     db_close(banco);
+ *
+ *     return 0;
+ * }
+ * @endcode
+ *
+ * A função table_select() apresenta todos os registros.
+ * Já table_select_where() permite procurar registros utilizando
+ * o nome de um campo e o valor desejado.
+ *
+ * @section exemplo_remocao Exemplo 3 - Removendo uma tabela
+ *
+ * Para remover uma tabela específica, utilize table_drop().
+ * A operação remove o arquivo de dados da tabela e seus metadados
+ * do banco.
+ *
+ * @code{.c}
+ * #include <stdio.h>
+ * #include "dblib.h"
+ *
+ * int main() {
+ *     DB* banco;
+ *
+ *     banco = db_open("loja");
+ *
+ *     if (banco == NULL) {
+ *         printf("Erro ao abrir o banco.\n");
+ *         return 1;
+ *     }
+ *
+ *     if (table_drop(banco, "produtos")) {
+ *         printf("Tabela removida com sucesso.\n");
+ *     } else {
+ *         printf("Nao foi possivel remover a tabela.\n");
+ *     }
+ *
+ *     db_close(banco);
+ *
+ *     return 0;
+ * }
+ * @endcode
+ *
+ * @section exemplo_exclusao Exemplo 4 - Excluindo um banco de dados
+ *
+ * A função db_delete() remove o arquivo do banco e os arquivos
+ * das tabelas registradas nele.
+ *
+ * É importante fechar o banco antes de chamar essa função.
+ *
+ * @code{.c}
+ * #include <stdio.h>
+ * #include "dblib.h"
+ *
+ * int main() {
+ *     DB* banco;
+ *
+ *     banco = db_open("loja");
+ *
+ *     if (banco == NULL) {
+ *         printf("Erro ao abrir o banco.\n");
+ *         return 1;
+ *     }
+ *
+ *     db_close(banco);
+ *
+ *     if (db_delete("loja")) {
+ *         printf("Banco excluido com sucesso.\n");
+ *     } else {
+ *         printf("Nao foi possivel excluir o banco.\n");
+ *     }
+ *
+ *     return 0;
+ * }
+ * @endcode
+ *
+ * @section limitacoes Limitações conhecidas
+ *
+ * A DBLib é uma biblioteca de gerenciamento simples, voltada
+ * para fins didáticos. Por isso, algumas funcionalidades
+ * presentes em sistemas de bancos de dados mais completos
+ * não estão disponíveis nesta versão.
+ *
+ * Entre as limitações estão:
+ *
+ * - Não possui linguagem SQL.
+ * - Não permite ordenar os registros.
+ * - Não possui chaves primárias ou relacionamentos.
+ * - Não permite atualizar registros individualmente.
+ * - Não permite excluir registros individualmente.
+ * - Não realiza validação automática dos tipos dos valores.
+ * - Não possui mecanismos de bloqueio para acessos simultâneos.
+ *
+ * @section referencia Referência da API
+ *
+ * A documentação detalhada das estruturas, constantes e funções
+ * pode ser consultada nas seções de referência geradas pelo Doxygen.
+ */

@@ -1,38 +1,86 @@
+/**
+ * @file dblib.c
+ * @brief Implementação das funções da biblioteca DBLib.
+ *
+ * Este arquivo contém a implementação das operações de criação,
+ * abertura, fechamento e exclusão de bancos de dados, além das
+ * operações de criação, remoção, inserção e consulta de tabelas.
+ *
+ * Os metadados do banco são armazenados em arquivos .db.
+ * Os registros de cada tabela são armazenados em arquivos .dat.
+ *
+ * @author Karyne Ohara
+ * @version 1.0
+ */
+
 #include "dblib.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* Cada registro guarda os valores como texto.
-   O tipo de cada coluna fica guardado na estrutura DBField.
-   Quantos valores um registro pode guardar e o tamanho máximo de cada valor. */
+/**
+ * @brief Representa um registro armazenado em uma tabela.
+ *
+ * Os valores são armazenados como texto em um vetor de tamanho fixo.
+ * Esta estrutura é utilizada internamente pela biblioteca.
+ */
 typedef struct {
-    char values[MAX_FIELDS][MAX_VALUE];
+    char values[MAX_FIELDS][MAX_VALUE]; /**< Valores dos campos do registro. */
 } DBRecord;
 
+/**
+ * @brief Monta o nome do arquivo de uma tabela.
+ *
+ * Cria o nome do arquivo seguindo o formato:
+ * nomeDoBanco_nomeDaTabela.dat
+ *
+ * @param db Ponteiro para o banco de dados.
+ * @param table_name Nome da tabela.
+ * @param filename Vetor que receberá o nome do arquivo.
+ */
 void get_table_filename(DB* db, char* table_name, char* filename) {
-    // o resultado é escrito dentro de uma variável
     sprintf(filename, "%s_%s.dat", db->name, table_name);
 }
 
-// salvar informacoes do banco em arqiuvo.
+/**
+ * @brief Salva os metadados de um banco de dados.
+ *
+ * Grava a estrutura DB no arquivo .db correspondente.
+ *
+ * @param db Ponteiro para o banco que será salvo.
+ *
+ * @return 1 se o arquivo for aberto para gravação.
+ * @return 0 caso não seja possível abrir o arquivo.
+ */
 int save_db(DB* db) {
-    char filename[MAX_NAME + 10]; // +10 para reservar espaço do complemento do arquivo (.db)
+    char filename[MAX_NAME + 10];
     FILE* file;
 
     sprintf(filename, "%s.db", db->name);
-    file = fopen(filename, "wb"); // wb escreve arquivo binário (e apafga o conteudo anterior).
+    file = fopen(filename, "wb");
 
     if (file == NULL) {
         return 0;
     }
 
-    fwrite(db, sizeof(DB), 1, file); // dados, tamanho, quantidade e arquivo.
+    fwrite(db, sizeof(DB), 1, file);
     fclose(file);
     return 1;
 }
 
+/**
+ * @brief Localiza uma tabela dentro do banco.
+ *
+ * Percorre o vetor de tabelas e compara os nomes
+ * até encontrar a tabela desejada.
+ *
+ * @param db Ponteiro para o banco de dados.
+ * @param table_name Nome da tabela procurada.
+ *
+ * @return Posição da tabela no vetor caso seja encontrada.
+ * @return -1 caso a tabela não exista.
+ */
 int find_table(DB* db, char* table_name) {
     for (int i = 0; i < db->table_count; i++) {
         if (strcmp(db->tables[i].name, table_name) == 0) {
@@ -54,8 +102,7 @@ DB* db_create(char* filename) {
 
     sprintf(db_filename, "%s.db", filename);
 
-    file = fopen(db_filename, "rb"); // tenta abrir um arquivo já existente
-    // se o arquivo for aberto, é pq já existe um banco de dados com esse nome, então o banco não será criado
+    file = fopen(db_filename, "rb");
     if (file != NULL) {
         fclose(file);
         return NULL;
@@ -68,7 +115,7 @@ DB* db_create(char* filename) {
 
     strcpy(db->name, filename);
     db->table_count = 0;
-    // se o salvamento falhou
+
     if (!save_db(db)) {
         free(db);
         return NULL;
@@ -98,8 +145,8 @@ DB* db_open(char* filename) {
         fclose(file);
         return NULL;
     }
-    // se nao conseguir ler
-    if (fread(db, sizeof(DB), 1, file) != 1) { //(destino, tamanho, qntd., arquivo)
+
+    if (fread(db, sizeof(DB), 1, file) != 1) {
         fclose(file);
         free(db);
         return NULL;
@@ -109,8 +156,6 @@ DB* db_open(char* filename) {
     return db;
 }
 
-// salva o banco e libera a memória. 
-// não precisa fechar o arquivo do banco pq ele já é aberto e fechado dentro de cada função.
 void db_close(DB* db) {
     if (db == NULL) {
         return;
@@ -120,11 +165,8 @@ void db_close(DB* db) {
     free(db);
 }
 
-/*cada tabela tem um arquivo .dat. para excluir o banco
-precisa remover os arquivos de cada tabela, depois o arquivo do banco*/
 int db_delete(char* filename) {
     DB* db = db_open(filename);
-    // nome do arquivo da tabela e do banco
     char table_filename[MAX_NAME * 2 + 10];
     char db_filename[MAX_NAME + 10];
 
@@ -140,7 +182,6 @@ int db_delete(char* filename) {
     free(db);
     sprintf(db_filename, "%s.db", filename);
 
-    // se houver erro na remocao
     if (remove(db_filename) != 0) {
         return 0;
     }
@@ -165,7 +206,6 @@ int table_create(DB* db, char* table_name, DBField fields[], int field_count) {
         return 0;
     }
 
-    // enedereço da posicao no banco onde a nova tabela será armazenada
     table = &db->tables[db->table_count];
     strcpy(table->name, table_name);
     table->field_count = field_count;
@@ -223,7 +263,6 @@ void table_list(DB* db) {
     }
 }
 
-// nome e tipo das colunas de uma tabela
 void table_describe(DB* db, char* table_name) {
     int position;
 
@@ -249,7 +288,7 @@ void table_describe(DB* db, char* table_name) {
             case DB_STRING: printf("STRING\n"); break;
             case DB_CHAR: printf("CHAR\n"); break;
             default: printf("TIPO DESCONHECIDO\n");
-        } // o switch nao compara strings, mas nesse caso o type é um enum.
+        }
     }
 }
 
@@ -257,7 +296,7 @@ int table_insert(DB* db, char* table_name, char* values[]) {
     int position;
     char filename[MAX_NAME * 2 + 10];
     FILE* file;
-    DBRecord record;
+    DBRecord record = {0};
 
     if (db == NULL || table_name == NULL || values == NULL) {
         return 0;
@@ -276,13 +315,17 @@ int table_insert(DB* db, char* table_name, char* values[]) {
     }
 
     get_table_filename(db, table_name, filename);
-    file = fopen(filename, "ab"); // adiciona o registro ao final do arquivo
+    file = fopen(filename, "ab");
 
     if (file == NULL) {
         return 0;
     }
 
-    fwrite(&record, sizeof(DBRecord), 1, file);
+    if (fwrite(&record, sizeof(DBRecord), 1, file) != 1) {
+        fclose(file);
+        return 0;
+    }
+
     fclose(file);
     return 1;
 }
